@@ -1,0 +1,44 @@
+PAM8302A output EMI filter: ferrite per leg, 470 pF C0G to GND at J4, 4 ohm speaker, 10 nH wire per leg
+* @title Class-D output: passband level and FM/NOAA-band rejection
+* @plot vdb(vd)
+* Reference level (no filter): 4 / (4 + 2*0.3) = 0.870 -> -1.21 dB, flat in frequency.
+* Hand calc, per leg:
+*   bead model: DCR 0.03 ohm in series with (0.16 uH || 220 ohm || 15.8 pF), resonant ~100 MHz, |Z| ~ 220 ohm at 100 MHz.
+*   20 Hz..20 kHz: loop series Z ~ 2*(0.03 + j*0.02) ohm at 20 kHz -> passband ~ -1.31 dB at 20 kHz, i.e. IL ~ -0.10 dB.
+*   98 MHz: shunt 470 pF = 3.5 ohm vs bead ~219 ohm -> ~ -36 dB below the source.
+*   87.5 / 108 / 162.475 MHz: ~ -34 / -36 / -33 dB.
+*   Bead values are a fitted equivalent of the design part (BLM18PG221SN1D, 220 ohm @100 MHz), not a vendor model.
+*   Test spec SIM-14 quotes 600 ohm @100 MHz; that does not match design.yaml. This deck uses the design part.
+*   Limit: IL <= 0.2 dB with 4 ohm => per-leg series impedance at audio <= 0.047 ohm (DCR must be checked against datasheet).
+* @expect pb_20 -1.41 -1.16
+* @expect pb_20k -1.41 -1.16
+* @expect stop_87m -200 -21.2
+* @expect stop_98m -200 -21.2
+* @expect stop_108m -200 -21.2
+* @expect stop_162m -200 -21.2
+VP pa_p 0 AC 0.5
+VN pa_n 0 AC -0.5
+RSP pa_p p_r 0.3
+RSN pa_n n_r 0.3
+RDP p_r m_p 0.03
+RDN n_r m_n 0.03
+LTP m_p j_p 0.16u
+RTP m_p j_p 220
+CTP m_p j_p 15.8p
+LTN m_n j_n 0.16u
+RTN m_n j_n 220
+CTN m_n j_n 15.8p
+C27P j_p 0 470p
+C27N j_n 0 470p
+LWP j_p spk_p 10n
+LWN j_n spk_n 10n
+RSPK spk_p spk_n 4
+EVD vd 0 spk_p spk_n 1
+.ac dec 100 10 200e6
+.meas ac pb_20 FIND vdb(vd) AT=20
+.meas ac pb_20k FIND vdb(vd) AT=20e3
+.meas ac stop_87m FIND vdb(vd) AT=87.5e6
+.meas ac stop_98m FIND vdb(vd) AT=98e6
+.meas ac stop_108m FIND vdb(vd) AT=108e6
+.meas ac stop_162m FIND vdb(vd) AT=162.475e6
+.end

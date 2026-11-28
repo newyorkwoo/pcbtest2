@@ -100,7 +100,92 @@ def nc_net_names(d: Design) -> dict:
     return out
 
 
-def _footprint(d: Design, ref: str, pos: dict, net_num: dict, pin_net: dict, nc_nets: dict) -> list:
+def _local_pad_bbox(node: list) -> tuple[float, float, float, float] | None:
+    xs: list[float] = []
+    ys: list[float] = []
+    for c in node[2:]:
+        if head(c) != "pad":
+            continue
+        at, size = find(c, "at"), find(c, "size")
+        if at is None or size is None:
+            continue
+        px, py, w, h = float(at[1]), float(at[2]), float(size[1]), float(size[2])
+        xs += [px - w / 2, px + w / 2]
+        ys += [py - h / 2, py + h / 2]
+    return (min(xs), min(ys), max(xs), max(ys)) if xs else None
+
+
+def _board_pad_rects(d: Design, positions: dict) -> list[tuple[float, float, float, float]]:
+    rects = []
+    for ref, part in d.parts.items():
+        if ref not in positions or not part.footprint:
+            continue
+        pos = positions[ref]
+        rot = pos["rot"]
+        for c in part.footprint.node[2:]:
+            if head(c) != "pad":
+                continue
+            at, size = find(c, "at"), find(c, "size")
+            if at is None or size is None:
+                continue
+            px, py, w, h = float(at[1]), float(at[2]), float(size[1]), float(size[2])
+            if round((float(at[3]) if len(at) > 3 else 0) + rot) % 180 == 90:
+                w, h = h, w
+            cx, cy = rot_pt(px, py, rot)
+            bx, by = pos["x"] + cx, pos["y"] + cy
+            rects.append((bx - w / 2, by - h / 2, bx + w / 2, by + h / 2))
+    return rects
+
+
+def _ref_text_positions(d: Design, positions: dict) -> tuple[dict[str, tuple[float, float]], set[str]]:
+    pad_rects = _board_pad_rects(d, positions)
+    placed: list[tuple[float, float, float, float]] = []
+    margin = 0.2
+    th = 1.2
+
+    def clashes(r) -> int:
+        n = 0
+        for a in pad_rects + placed:
+            if r[0] < a[2] + margin and a[0] < r[2] + margin and r[1] < a[3] + margin and a[1] < r[3] + margin:
+                n += 1
+        return n
+
+    out: dict[str, tuple[float, float]] = {}
+    hidden: set[str] = set()
+    for ref, part in d.parts.items():
+        if ref not in positions or not part.footprint:
+            continue
+        bb = _local_pad_bbox(part.footprint.node)
+        if bb is None:
+            continue
+        pos = positions[ref]
+        rot = pos["rot"]
+        minx, miny, maxx, maxy = bb
+        cx, cy = (minx + maxx) / 2, (miny + maxy) / 2
+        tw = 1.0 * len(ref) + 0.3
+        cands = []
+        for g in (0.3, 0.6, 1.0, 1.5):
+            cands += [(cx, miny - g - th / 2), (cx, maxy + g + th / 2),
+                      (minx - g - tw / 2, cy), (maxx + g + tw / 2, cy)]
+        best, best_rect, best_n = cands[0], None, None
+        for lx, ly in cands:
+            gx, gy = rot_pt(lx, ly, rot)
+            bx, by = pos["x"] + gx, pos["y"] + gy
+            w, h = (tw, th) if round(rot) % 180 == 0 else (th, tw)
+            r = (bx - w / 2, by - h / 2, bx + w / 2, by + h / 2)
+            n = clashes(r)
+            if best_n is None or n < best_n:
+                best, best_rect, best_n = (lx, ly), r, n
+            if n == 0:
+                break
+        out[ref] = best
+        if best_n:
+            hidden.add(ref)
+        placed.append(best_rect)
+    return out, hidden
+
+
+def _footprint(d: Design, ref: str, pos: dict, net_num: dict, pin_net: dict, nc_nets: dict, ref_xy: tuple, hide_ref: bool) -> list:
     part = d.parts[ref]
     fp = part.footprint
     node = copy.deepcopy(fp.node)
@@ -121,6 +206,12 @@ def _footprint(d: Design, ref: str, pos: dict, net_num: dict, pin_net: dict, nc_
             elif key == "Footprint":
                 c[2] = part.footprint_id
             at = find(c, "at")
+            if at is not None and key == "Reference":
+                at[1], at[2] = round(ref_xy[0], 3), round(ref_xy[1], 3)
+                if hide_ref:
+                    eff = find(c, "effects")
+                    if eff is not None and find(eff, "hide") is None:
+                        eff.append([S("hide"), S("yes")])
             if at is not None:
                 ang = (at[3] if len(at) > 3 else 0) + rot
                 del at[3:]
@@ -282,17 +373,20 @@ def generate(d: Design, positions: dict, routes: dict | None, out_path: Path | N
     for k, nm in enumerate(sorted(set(nc_nets.values()))):
         net_num[nm] = len(net_names) + 1 + k
         tree.append([S("net"), net_num[nm], nm])
+    ref_xy, hidden_refs = _ref_text_positions(d, positions)
     for ref in d.parts:
         if ref in positions and d.parts[ref].footprint:
-            tree.append(_footprint(d, ref, positions[ref], net_num, pin_net, nc_nets))
+            tree.append(_footprint(d, ref, positions[ref], net_num, pin_net, nc_nets, ref_xy.get(ref, (0.0, 0.0)), ref in hidden_refs))
     tree += _edge_cuts(d)
-    # silkscreen title
+    # silkscreen title, bottom side: centred on the bottom edge so the mirrored text stays on the board
+    # (mirror + left-justify ran off the left edge and over the corner mounting hole)
     if d.raw.get("silk_text", True):
         tree.append([S("gr_text"), f"{d.raw.get('title', d.name)} rev {d.raw.get('rev', 'A')}",
-                     [S("at"), ORIGIN + 2.5, ORIGIN + float(d.board["height"]) - 2.0, 0], [S("layer"), "B.SilkS"],
+                     [S("at"), ORIGIN + float(d.board["width"]) / 2, ORIGIN + float(d.board["height"]) - 2.0, 0],
+                     [S("layer"), "B.SilkS"],
                      [S("uuid"), uid(d.name, "title")],
                      [S("effects"), [S("font"), [S("size"), 1, 1], [S("thickness"), 0.15]],
-                      [S("justify"), S("left"), S("bottom"), S("mirror")]]])
+                      [S("justify"), S("bottom"), S("mirror")]]])
     if routes:
         for k, s in enumerate(routes.get("segments", [])):
             tree.append([S("segment"), [S("start"), s["x1"], s["y1"]], [S("end"), s["x2"], s["y2"]], [S("width"), s["w"]],

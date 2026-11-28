@@ -1,0 +1,35 @@
+462.6 MHz rejection on key and encoder lines (R12/R17/C8 and R22/R25/C13), with 0.6 nH ESL / 0.1 ohm ESR caps and 0.05 pF across the series R
+* @title RF rejection at 462.6 MHz on key line (10k pull-up, 100k series, 10 nF C0G) and encoder line (10k / 10k / 10 nF)
+* @plot vdb(btn) vdb(enc)
+* Hand calc (key line):
+*   10 nF C0G with 0.6 nH ESL: SRF ~65 MHz; at 462.6 MHz X_C = 0.034 ohm, X_L = 1.74 ohm, so |Z_shunt| ~ 1.7 ohm (inductive).
+*   100k with 0.05 pF parasitic across it: |Z_series| ~ 6.9 kohm at 462.6 MHz (the parasitic is the limit).
+*   Attenuation ~ 1.7 / 6870 -> -72 dB. Encoder (10k): 1.7 / 5670 -> -70 dB. Ideal (no parasitic) would be ~-95 dB.
+*   Test spec SIM-18 asks >= 40 dB (key) and >= 30 dB (encoder); the hand calc gives a wide margin.
+* @expect rej_key -200 -40
+* @expect rej_enc -200 -30
+VRF rf 0 AC 1
+VRE rfe 0 AC 1
+V33 v33 0 3.3
+* key line
+RS1 rf braw 50
+R12 v33 braw 10k
+R17 braw btn 100k
+CPAR1 braw btn 0.05p
+RESR1 btn n1 0.1
+LESL1 n1 n2 0.6n
+C8 n2 0 10n
+CIN1 btn 0 3p
+* encoder line
+RS2 rfe eraw 50
+R22 v33 eraw 10k
+R25 eraw enc 10k
+CPAR2 eraw enc 0.05p
+RESR2 enc n3 0.1
+LESL2 n3 n4 0.6n
+C13 n4 0 10n
+CIN2 enc 0 3p
+.ac lin 301 462e6 463.2e6
+.meas ac rej_key FIND vdb(btn) AT=462.6e6
+.meas ac rej_enc FIND vdb(enc) AT=462.6e6
+.end

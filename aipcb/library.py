@@ -6,6 +6,7 @@ Project-local libraries (projects/<p>/lib/<nick>.kicad_sym, <nick>.pretty) take 
 from __future__ import annotations
 
 import copy
+import dataclasses
 import math
 import re
 from dataclasses import dataclass, field
@@ -146,6 +147,21 @@ def _pin_from(node: list, unit: int) -> Pin:
     )
 
 
+def _stacked_numbers(number: str) -> list[str]:
+    """KiCad 10 stacked pin number: "[1,15,38,39]" or "[1-4,7]" -> ["1","15","38","39"]; plain numbers unchanged."""
+    if not (number.startswith("[") and number.endswith("]")):
+        return [number]
+    out: list[str] = []
+    for part in number[1:-1].split(","):
+        part = part.strip()
+        a, sep, b = part.partition("-")
+        if sep and a.isdigit() and b.isdigit():
+            out += [str(n) for n in range(int(a), int(b) + 1)]
+        elif part:
+            out.append(part)
+    return out or [number]
+
+
 def get_symbol(lib_id: str) -> Symbol:
     nick, name = lib_id.split(":", 1)
     path = _sym_lib_path(nick)
@@ -165,7 +181,9 @@ def get_symbol(lib_id: str) -> Symbol:
         if st not in (0, 1):
             continue
         for p in find_all(sub, "pin"):
-            pins.append(_pin_from(p, u))
+            pin = _pin_from(p, u)
+            for num in _stacked_numbers(pin.number):   # KiCad 10 stacked pins "[1,15,38,39]" -> one Pin per pad
+                pins.append(dataclasses.replace(pin, number=num))
     props = {c[1]: c[2] for c in find_all(node, "property")}
     is_power = find(node, "power") is not None
     return Symbol(lib_id, node, pins, units, props, is_power)
@@ -492,6 +510,50 @@ def make_dual_row_footprint(name: str, pins: int, pitch: float, span: float, pad
     return node
 
 
+def _pad_keepouts(pads: list, clearance: float) -> list[tuple[float, float, float, float]]:
+    rects = []
+    for p in pads:
+        if p.get("smd"):
+            sz = p["size"] if isinstance(p["size"], (list, tuple)) else (p["size"], p["size"])
+        else:
+            sz = p.get("size", p.get("drill", 1.0))
+            sz = sz if isinstance(sz, (list, tuple)) else (sz, sz)
+        hw, hh = float(sz[0]) / 2 + clearance, float(sz[1]) / 2 + clearance
+        x, y = float(p["x"]), float(p["y"])
+        rects.append((x - hw, y - hh, x + hw, y + hh))
+    return rects
+
+
+def _clip_silk_edge(a: tuple[float, float], b: tuple[float, float], keepouts: list, min_len: float = 0.3) -> list:
+    (x1, y1), (x2, y2) = a, b
+    horizontal = abs(y1 - y2) < 1e-9
+    lo, hi = sorted((x1, x2) if horizontal else (y1, y2))
+    blocked = []
+    for rx1, ry1, rx2, ry2 in keepouts:
+        if horizontal and ry1 < y1 < ry2:
+            blocked.append((rx1, rx2))
+        if not horizontal and rx1 < x1 < rx2:
+            blocked.append((ry1, ry2))
+    segs = [(lo, hi)]
+    for bl, bh in sorted(blocked):
+        nxt = []
+        for sl, sh in segs:
+            if bh <= sl or bl >= sh:
+                nxt.append((sl, sh))
+                continue
+            if bl > sl:
+                nxt.append((sl, bl))
+            if bh < sh:
+                nxt.append((bh, sh))
+        segs = nxt
+    out = []
+    for sl, sh in segs:
+        if sh - sl < min_len:
+            continue
+        out.append(((sl, y1), (sh, y1)) if horizontal else ((x1, sl), (x1, sh)))
+    return out
+
+
 def make_tht_footprint(name: str, pads: list, courtyard: tuple[float, float, float, float],
                        body: tuple[float, float, float, float] | None = None, description: str = "") -> list:
     """Footprint from explicit pad coordinates (e.g. read off a datasheet land-pattern / hole drawing).
@@ -510,9 +572,11 @@ def make_tht_footprint(name: str, pads: list, courtyard: tuple[float, float, flo
         node.append(_line(a, b, c, d, "F.CrtYd", 0.05))
     if body:
         bx1, by1, bx2, by2 = body
+        keepouts = _pad_keepouts(pads, 0.25)
         for a, b, c, d in ((bx1, by1, bx2, by1), (bx2, by1, bx2, by2), (bx2, by2, bx1, by2), (bx1, by2, bx1, by1)):
             node.append(_line(a, b, c, d, "F.Fab", 0.1))
-            node.append(_line(a, b, c, d, "F.SilkS", 0.12))
+            for (sx, sy), (ex, ey) in _clip_silk_edge((a, b), (c, d), keepouts):
+                node.append(_line(sx, sy, ex, ey, "F.SilkS", 0.12))
     for p in pads:
         if p.get("smd"):                     # surface pad: {number, x, y, size: [w, h], smd: true}
             w, h = p["size"] if isinstance(p["size"], (list, tuple)) else (p["size"], p["size"])

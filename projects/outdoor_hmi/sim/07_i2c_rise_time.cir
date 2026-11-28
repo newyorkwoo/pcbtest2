@@ -1,0 +1,35 @@
+I2C bus rise time 30%->70% (rev B change B1), four cases in one run
+* @title I2C SCL/SDA rise time: rev A pull-up vs CH0 open vs 2.2k option vs 150 pF worst case
+* @plot v(bus_a) v(bus_b) v(bus_c) v(bus_d)
+* Hand calc t_r = 0.847*R*C (30%->70%, ln(0.7/0.3)):
+*   a) 4.7k || open,      100 pF -> 398 ns   (400 kHz fails: >300 ns; 100 kHz ok: <=1000 ns)
+*   b) 4.7k || 4.7k,      130 pF -> 259 ns   (CH0 open, R1||R3 = 2.35k)
+*   c) 2.2k,              100 pF -> 186 ns   (rev B option R1/R2 = 2.2k)
+*   d) 4.7k,              150 pF -> 597 ns   (worst case capacitance, rev A)
+* @expect tr_a 360e-9 440e-9
+* @expect tr_b 230e-9 290e-9
+* @expect tr_c 165e-9 210e-9
+* @expect tr_d 540e-9 660e-9
+V33 vdd 0 3.3
+VCTL ctl 0 PWL(0 1 1n 0)
+.model SWM SW(Ron=1 Roff=1e9 Vt=0.5 Vh=0.1)
+* open-drain pull-down: closed until t = 1 ns, then released
+SA bus_a 0 ctl 0 SWM
+SB bus_b 0 ctl 0 SWM
+SC bus_c 0 ctl 0 SWM
+SD bus_d 0 ctl 0 SWM
+RA vdd bus_a 4.7k
+CA bus_a 0 100p
+RB1 vdd bus_b 4.7k
+RB2 vdd bus_b 4.7k
+CB bus_b 0 130p
+RC vdd bus_c 2.2k
+CC bus_c 0 100p
+RD vdd bus_d 4.7k
+CD bus_d 0 150p
+.tran 1n 3u
+.meas tran tr_a TRIG v(bus_a) VAL=0.99 RISE=1 TARG v(bus_a) VAL=2.31 RISE=1
+.meas tran tr_b TRIG v(bus_b) VAL=0.99 RISE=1 TARG v(bus_b) VAL=2.31 RISE=1
+.meas tran tr_c TRIG v(bus_c) VAL=0.99 RISE=1 TARG v(bus_c) VAL=2.31 RISE=1
+.meas tran tr_d TRIG v(bus_d) VAL=0.99 RISE=1 TARG v(bus_d) VAL=2.31 RISE=1
+.end

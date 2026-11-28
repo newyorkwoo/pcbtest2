@@ -28,7 +28,7 @@ notes: |
   - The two DRV2605L share the fixed address 0x5A, so each sits on its own TCA9546A channel
     (CH0 = haptic A, CH1 = haptic B). Both IN/TRIG pins share HAPTIC_TRIG so the AP fires both LRAs
     in the same edge (symmetric vibration); both EN pins share HAPTIC_EN (expander P5).
-  - Upstream pull-ups R1/R2 4.7k are fitted here; DNP them if Board 1 already pulls the bus up.
+  - Upstream pull-ups R1/R2 2.2k are fitted here (rise time 186 ns at 100 pF, sim 07); DNP them if Board 1 already pulls the bus up.
 
   Keys
   - 5 front keys (BACK, MENU, FN, MARK=waymark, PAGE): C&K KSC sealed (IP67) tact switches to GND,
@@ -156,7 +156,10 @@ requirements:
     - {item: "喇叭功率匹配", source: "整機規格 2 W 喇叭；功放 2.5～3 W", design: "功放最大 2.5 W / 4 Ω，J4 標示 4 Ω 2.5 W 喇叭", reason: "待決：選用 ≥2.5 W 喇叭，或韌體限制最大音量，避免燒喇叭"}
     - {item: "100 dB 警報聲壓", source: "2 W 喇叭最大功率 100 dB", design: "電路可輸出 2.5 W", reason: "待決：100 dB @1 m 需喇叭靈敏度 ≥ 約 96 dB @1 W/1 m，選型時確認"}
     - {item: "第 5 顆按鍵功能", source: "列出返回、選單、Fn、Waymark 四種功能", design: "第 5 顆暫定 PAGE（翻頁）", reason: "待決：確認第 5 顆按鍵用途"}
-    - {item: "SOS 鍵機構", source: "頂部、亮橘色微凹、實體防誤觸掀蓋", design: "SW7 C&K KSC 置於板頂邊，橘色鍵帽、掀蓋由機構提供", reason: "掀蓋與鍵帽屬機構設計，需與外殼一起驗證"}
+    - {item: "SOS 鍵機構", source: "頂部、亮橘色微凹、實體防誤觸掀蓋", design: "SW7 C&K KSC 置於板頂邊，橘色鍵帽、掀蓋由機構提供（外殼 rev A：掀蓋鉸鏈在護圈左側）", reason: "掀蓋與鍵帽屬機構設計，見 mech/enclosure.py"}
+    - {item: "旋鈕 / SOS / LED 位置", source: "旋鈕、SOS 鍵、求救 LED 在機身頂部", design: "三者在正面螢幕正下方（左 SOS、中 LED、右旋鈕），5 顆按鍵在下方拇指區；整機直立，螢幕在上（外殼 rev A，2026-11-18 使用者決定維持）", reason: "Board 2 的 EC12D、KSC、2835 LED 都垂直朝板面出光 / 出軸，只能從正面露出；放頂部需改側裝零件或把按鍵區一起移上去，拇指難按"}
+    - {item: "求救 LED 出光方向", source: "頂部 LED 摩斯碼閃爍", design: "正面導光柱，無頂部出光", reason: "隨上一項位置決定；需要頂部可見時，rev B 可加側發光 LED 或導光件"}
+    - {item: "編碼器軸長", source: "EC12D 17.5 mm 絕緣軸", design: "維持 EC12D1524403（17.5 mm）；外殼 rev A 旋鈕加高到 11.1 mm（軸端留 1.5 mm），整機含旋鈕厚 37.3 mm", reason: "Alps 型錄（Update 2510）EC12D 只有 17.5 mm 標準品，15 mm 需客製；2026-11-18 使用者選擇加深旋鈕，BOM 不變。代價：旋鈕 16.3 g（+3.3 g）、凸出面板 13.1 mm"}
   constraints:
     - "Board 2 為 2 層板；所有 RF（GNSS、DAB+、FRS）在 Board 1 的 ≥4 層板上"
     - "80 × 48 mm，板厚 1.0 mm；只透過一條 26 pin 0.5 mm FPC 與 Board 1 連接"
@@ -188,7 +191,7 @@ spec:
         所有從主板來的輸入在本板都有安全預設的上/下拉電阻，主板沒上電時本板保持安靜（靜音、升壓關、馬達關、LED 關）。
     i2c:
       title: "I2C 與通道切換"
-      text: "R1/R2 4.7 kΩ 匯流排上拉（主板已有上拉時可不焊）。U3 TCA9546A（0x70）I2C 開關：兩顆 DRV2605L 位址同為 0x5A，各放在不同通道（CH0 = A、CH1 = B）。"
+      text: "R1/R2 2.2 kΩ 匯流排上拉，支援 400 kHz 上升時間（主板已有上拉時可不焊）。U3 TCA9546A（0x70）I2C 開關：兩顆 DRV2605L 位址同為 0x5A，各放在不同通道（CH0 = A、CH1 = B）。"
     keys:
       title: "前面板按鍵"
       text: >-
@@ -246,7 +249,7 @@ spec:
       SOS 燈: "紅色 0.5 W LED，PWM 摩斯碼，約 95～150 mA（模擬 03）"
     "I2C (3.3 V, 400 kHz)":
       位址: ["0x21 TCA9554 按鍵擴充 IO", "0x70 TCA9546A I2C 開關", "0x5A DRV2605L ×2（各在 TCA9546A CH0 / CH1）"]
-      上拉: "4.7 kΩ（Board 1 已有上拉時不焊 R1/R2）"
+      上拉: "R1/R2 2.2 kΩ（Board 1 已有上拉時不焊）"
 
 board:
   width: 80
@@ -265,11 +268,11 @@ rules:
   edge_clearance: 0.4
   part_spacing: 0.4
   # LRA leads stay at 0.2 mm: DRV2605L LRA drive is < 0.1 A rms
-  power_nets: [VSYS, AMP_5V, BST_SW, AMP_OUTP, AMP_OUTN, SPK_P, SPK_N, LED_K, LED_D]
+  power_nets: [VSYS, VSYS_FPC, AMP_5V, BST_SW, AMP_OUTP, AMP_OUTN, SPK_P, SPK_N, LED_K, LED_D]
   # TPS61022 SW/VOUT pads are 0.2/0.35 mm tall: 0.4 mm cannot enter them, 0.3 mm can (BST_SW is 2 mm long;
   # AMP_5V ~0.7 A avg, 1.1 A peak at 2.5 W). VSYS lands on 0.3 mm FPC pads (0.5 mm pitch): 0.3 mm; the heavy
   # load (boost, ~1 A at 2.5 W / 3.0 V) is ~20 mm from J1 -> ~33 mOhm / 33 mV; other VSYS loads < 0.5 A.
-  net_widths: {BST_SW: 0.3, AMP_5V: 0.3, VSYS: 0.3}
+  net_widths: {BST_SW: 0.3, AMP_5V: 0.3, VSYS: 0.3, VSYS_FPC: 0.3}
   route_passes: 10
   stitch_pitch: 2.5      # denser GND stitching ties the narrow pour fingers between dense signal runs
   route_first: [AUDIO_P, AUDIO_N, AMP_INP_C, AMP_INN_C, AMP_INP, AMP_INN]
@@ -308,10 +311,16 @@ parts:
        place: {edge: left, y: 23.25, rot: 270}}
   C18: {symbol: "Device:C", footprint: "Capacitor_SMD:C_1206_3216Metric", value: "10u X7R 16V", mpn: "CGA5L1X7R1C106K160AC", manufacturer: TDK, block: fpc, description: "VSYS entry bulk", place: {x: 6, y: 11, rot: 0}}
   C29: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0805_2012Metric", value: "1u X8R 25V", mpn: CGA4J1X8R1E105K125AC, manufacturer: TDK, block: fpc, description: "+3V3 entry", place: {x: 10.5, y: 11, rot: 0}}
+  R41: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 0R, mpn: "RC0603JR-070RL", manufacturer: Yageo, block: fpc, description: "VSYS entry 0R: remove to measure Board 2 static current / isolate faults"}
+  R42: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 0R, mpn: "RC0603JR-070RL", manufacturer: Yageo, block: fpc, description: "+3V3 entry 0R: remove to isolate Board 2 logic rail"}
+  TP1: {symbol: "Connector:TestPoint", footprint: "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm", mpn: "5000", manufacturer: Keystone, value: TP_VSYS, block: fpc, description: "probe VSYS"}
+  TP2: {symbol: "Connector:TestPoint", footprint: "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm", mpn: "5000", manufacturer: Keystone, value: TP_3V3, block: fpc, description: "probe +3V3"}
+  TP3: {symbol: "Connector:TestPoint", footprint: "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm", mpn: "5000", manufacturer: Keystone, value: TP_5V, block: boost, description: "probe AMP_5V"}
+  TP4: {symbol: "Connector:TestPoint", footprint: "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm", mpn: "5000", manufacturer: Keystone, value: TP_GND, block: fpc, description: "GND probe"}
 
   # ---------------------------------------------------------------- I2C: switch + key expander
-  R1: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 4.7k, mpn: "AC0603FR-074K7L", manufacturer: Yageo, block: i2c, description: "upstream SCL pull-up (DNP if Board 1 pulls up)"}
-  R2: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 4.7k, mpn: "AC0603FR-074K7L", manufacturer: Yageo, block: i2c, description: "upstream SDA pull-up (DNP if Board 1 pulls up)"}
+  R1: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 2.2k, mpn: "AC0603FR-072K2L", manufacturer: Yageo, block: i2c, description: "upstream SCL pull-up, 2.2k for 400 kHz rise time (DNP if Board 1 pulls up)"}
+  R2: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 2.2k, mpn: "AC0603FR-072K2L", manufacturer: Yageo, block: i2c, description: "upstream SDA pull-up, 2.2k for 400 kHz rise time (DNP if Board 1 pulls up)"}
   U3: {lcsc: C201653, symbol: "Interface_Expansion:TCA9546APW", footprint: "Package_SO:TSSOP-16_4.4x5mm_P0.65mm", value: TCA9546A,
        mpn: TCA9546APWR, manufacturer: Texas Instruments, block: i2c, description: "I2C switch 0x70: CH0 haptic A, CH1 haptic B", place: {x: 50, y: 26}}
   C5: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0603_1608Metric", value: "100n X8R", mpn: CGA3E2X8R1E104K080AA, manufacturer: TDK, block: i2c, place: {near: U3.VCC}}
@@ -339,6 +348,8 @@ parts:
        mpn: DRV2605LDGSR, manufacturer: Texas Instruments, block: haptic_b, place: {x: 62, y: 34}}
   C3: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0805_2012Metric", value: "1u X8R 25V", mpn: CGA4J1X8R1E105K125AC, manufacturer: TDK, block: haptic_b, place: {near: U2.10}}
   C4: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0805_2012Metric", value: "1u X8R 25V", mpn: CGA4J1X8R1E105K125AC, manufacturer: TDK, block: haptic_b, description: "REG", place: {near: U2.REG}}
+  C30: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0603_1608Metric", value: "100n X8R", mpn: CGA3E2X8R1E104K080AA, manufacturer: TDK, block: haptic_a, description: "HF bypass for DRV2605L VDD (U1)", place: {near: U1.10, near_dist: 2}}
+  C31: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0603_1608Metric", value: "100n X8R", mpn: CGA3E2X8R1E104K080AA, manufacturer: TDK, block: haptic_b, description: "HF bypass for DRV2605L VDD (U2)", place: {near: U2.10, near_dist: 2}}
   R5: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 4.7k, mpn: "AC0603FR-074K7L", manufacturer: Yageo, block: haptic_b, description: "CH1 SCL pull-up", place: {near: U2.2, near_dist: 3}}
   R6: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 4.7k, mpn: "AC0603FR-074K7L", manufacturer: Yageo, block: haptic_b, description: "CH1 SDA pull-up", place: {near: U2.3, near_dist: 3}}
   J3: {symbol: "Connector_Generic:Conn_01x02", footprint: "Connector_Molex:Molex_PicoBlade_53261-0271_1x02-1MP_P1.25mm_Horizontal",
@@ -418,6 +429,9 @@ parts:
   R32: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 100k, mpn: "AC0603FR-07100KL", manufacturer: Yageo, block: boost, place: {near: U6.FB, near_dist: 2.5}}
   R33: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 100k, mpn: "AC0603FR-07100KL", manufacturer: Yageo, block: boost, description: "boost off by default", place: {near: U6.EN, near_dist: 3}}
 
+  C32: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0603_1608Metric", value: "100n X8R", mpn: CGA3E2X8R1E104K080AA, manufacturer: TDK, block: boost, description: "TPS61022 VIN HF decoupling", place: {near: U6.VIN, near_dist: 2}}
+  C33: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0603_1608Metric", value: "100n X8R", mpn: CGA3E2X8R1E104K080AA, manufacturer: TDK, block: boost, description: "TPS61022 VOUT HF decoupling", place: {near: U6.VOUT, near_dist: 2}}
+
   # ---------------------------------------------------------------- class-D amplifier
   U7: {description: "MSOP-8 variant (PAM8302AADCR is SO-8)", lcsc: C113367, symbol: "Amplifier_Audio:PAM8302AAS", footprint: "Package_SO:MSOP-8_3x3mm_P0.65mm", value: PAM8302A,
        mpn: PAM8302AASCR, manufacturer: Diodes Inc, block: amp, place: {x: 16, y: 34}}
@@ -446,14 +460,16 @@ parts:
 nets:
   GND: [J1.1, J1.6, J1.7, J1.9, J1.22, J1.25, J1.26, J1.MP, C18.2, C29.2,
         U3.1, U3.2, U3.13, U3.8, C5.2, U4.2, U4.3, U4.8, C6.2, R9.2, R10.2,
-        U1.8, C1.2, C2.2, R11.2, U2.8, C3.2, C4.2,
+        U1.8, C1.2, C2.2, R11.2, U2.8, C3.2, C4.2, C30.2, C31.2,
         SW1.2, SW2.2, SW3.2, SW4.2, SW5.2, C8.2, C9.2, C10.2, C11.2, C12.2, D1.2, D2.2,
         SW6.C, SW6.S2, SW6.MP, C13.2, C14.2, C15.2,
         D3.2, R28.2, C16.2, C17.2, U5.3, C7.2, Q1.S, R39.2,
         U6.1, U6.6, C19.2, C20.2, C21.2, R32.2, R33.2,
-        U7.7, C22.2, R34.2, C23.2, C24.2, C27.2, C28.2]
-  VSYS: [J1.2, J1.3, J1.4, J1.5, C18.1, U1.6, U1.10, C1.1, U2.6, U2.10, C3.1, D4.A, U6.7, L1.1, C19.1]
-  "+3V3": [J1.8, C29.1, R1.2, R2.2, U3.VCC, C5.1, R7.2, U4.VDD, U4.A0, C6.1, R8.2, R3.2, R4.2, R5.2, R6.2,
+        U7.7, C22.2, R34.2, C23.2, C24.2, C27.2, C28.2, C32.2, C33.2, TP4.1]
+  VSYS_FPC: [J1.2, J1.3, J1.4, J1.5, R41.1]
+  VSYS: [R41.2, TP1.1, C18.1, U1.6, U1.10, C1.1, C30.1, U2.6, U2.10, C3.1, C31.1, D4.A, U6.7, L1.1, C19.1, C32.1]
+  "+3V3_FPC": [J1.8, R42.1]
+  "+3V3": [R42.2, TP2.1, C29.1, R1.2, R2.2, U3.VCC, C5.1, R7.2, U4.VDD, U4.A0, C6.1, R8.2, R3.2, R4.2, R5.2, R6.2,
            R12.2, R13.2, R14.2, R15.2, R16.2, R22.2, R23.2, R24.2, SW7.1, U5.VCC, C7.1]
   I2C_SCL: [J1.10, R1.1, U3.SCL, U4.SCL]
   I2C_SDA: [J1.11, R2.1, U3.SDA, U4.SDA]
@@ -502,7 +518,7 @@ nets:
   BOOST_EN: [J1.19, U6.EN, R33.1]
   BST_SW: [U6.SW, L1.2]
   BST_FB: [U6.FB, R31.2, R32.1]
-  AMP_5V: [U6.VOUT, C20.1, C21.1, R31.1, U7.VDD, C22.1]
+  AMP_5V: [U6.VOUT, C20.1, C21.1, R31.1, U7.VDD, C22.1, C33.1, TP3.1]
   AMP_SD_N: [J1.20, R40.1]
   AMP_SD: [R40.2, "U7.~{SD}", R34.1]
   AUDIO_P: [J1.23, C25.1]

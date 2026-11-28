@@ -1,12 +1,12 @@
 {
  "validate": {
   "state": "ok",
-  "time": "2026-11-13T10:04:00",
+  "time": "2026-11-28T10:13:29",
   "summary": {
    "project": "outdoor_hmi",
-   "parts": 100,
-   "nets": 59,
-   "pins_connected": 280,
+   "parts": 110,
+   "nets": 61,
+   "pins_connected": 296,
    "nc_pins": 9,
    "errors": [],
    "warnings": [],
@@ -15,10 +15,10 @@
  },
  "simulation": {
   "state": "ok",
-  "time": "2026-11-17T15:43:40",
+  "time": "2026-11-28T10:20:42",
   "summary": {
    "ok": true,
-   "count": 4,
+   "count": 7,
    "results": [
     {
      "name": "01_sos_long_press",
@@ -82,6 +82,7 @@
      "ok": true,
      "measures": {
       "gain_1k": -6.071757,
+      "att_462m": -69.3076,
       "att_467m": -69.39072,
       "gmax": -6.046618586185801,
       "f_low": 79.51031597591206,
@@ -107,6 +108,13 @@
        "min": 200000.0,
        "max": 500000.0,
        "value": 316981.6659952432,
+       "pass": true
+      },
+      {
+       "meas": "att_462m",
+       "min": -90.0,
+       "max": -55.0,
+       "value": -69.3076,
        "pass": true
       },
       {
@@ -216,13 +224,136 @@
       }
      ],
      "error": null
+    },
+    {
+     "name": "07_i2c_rise_time",
+     "ok": true,
+     "measures": {
+      "tr_a": 3.98232e-07,
+      "tr_b": 2.588501e-07,
+      "tr_c": 1.864052e-07,
+      "tr_d": 5.973483e-07
+     },
+     "checks": [
+      {
+       "meas": "tr_a",
+       "min": 3.6e-07,
+       "max": 4.4e-07,
+       "value": 3.98232e-07,
+       "pass": true
+      },
+      {
+       "meas": "tr_b",
+       "min": 2.3e-07,
+       "max": 2.9e-07,
+       "value": 2.588501e-07,
+       "pass": true
+      },
+      {
+       "meas": "tr_c",
+       "min": 1.65e-07,
+       "max": 2.1e-07,
+       "value": 1.864052e-07,
+       "pass": true
+      },
+      {
+       "meas": "tr_d",
+       "min": 5.4e-07,
+       "max": 6.6e-07,
+       "value": 5.973483e-07,
+       "pass": true
+      }
+     ],
+     "error": null
+    },
+    {
+     "name": "14_classd_emi_filter",
+     "ok": true,
+     "measures": {
+      "pb_20": -1.326519,
+      "pb_20k": -1.326883,
+      "stop_87m": -36.0273,
+      "stop_98m": -40.62767,
+      "stop_108m": -42.9531,
+      "stop_162m": -45.47092
+     },
+     "checks": [
+      {
+       "meas": "pb_20",
+       "min": -1.41,
+       "max": -1.16,
+       "value": -1.326519,
+       "pass": true
+      },
+      {
+       "meas": "pb_20k",
+       "min": -1.41,
+       "max": -1.16,
+       "value": -1.326883,
+       "pass": true
+      },
+      {
+       "meas": "stop_87m",
+       "min": -200.0,
+       "max": -21.2,
+       "value": -36.0273,
+       "pass": true
+      },
+      {
+       "meas": "stop_98m",
+       "min": -200.0,
+       "max": -21.2,
+       "value": -40.62767,
+       "pass": true
+      },
+      {
+       "meas": "stop_108m",
+       "min": -200.0,
+       "max": -21.2,
+       "value": -42.9531,
+       "pass": true
+      },
+      {
+       "meas": "stop_162m",
+       "min": -200.0,
+       "max": -21.2,
+       "value": -45.47092,
+       "pass": true
+      }
+     ],
+     "error": null
+    },
+    {
+     "name": "18_key_rf_rejection",
+     "ok": true,
+     "measures": {
+      "rej_key": -71.97511,
+      "rej_enc": -70.35111
+     },
+     "checks": [
+      {
+       "meas": "rej_key",
+       "min": -200.0,
+       "max": -40.0,
+       "value": -71.97511,
+       "pass": true
+      },
+      {
+       "meas": "rej_enc",
+       "min": -200.0,
+       "max": -30.0,
+       "value": -70.35111,
+       "pass": true
+      }
+     ],
+     "error": null
     }
    ]
   }
  },
  "library": {
   "state": "ok",
-  "time": "2026-11-13T10:03:57",
+  "time": "2026-11-28T10:13:25",
   "summary": {
    "ok": true,
    "generated": [
@@ -233,7 +364,7 @@
  },
  "schematic": {
   "state": "ok",
-  "time": "2026-11-13T12:44:54",
+  "time": "2026-11-28T10:13:34",
   "summary": {
    "ok": true,
    "file": "/Users/steven/Documents/myproject/PCBtest2/projects/outdoor_hmi/outdoor_hmi.kicad_sch",
@@ -242,7 +373,7 @@
  },
  "erc": {
   "state": "ok",
-  "time": "2026-11-13T12:44:59",
+  "time": "2026-11-28T10:13:39",
   "summary": {
    "ok": true,
    "errors": 0,
@@ -251,14 +382,14 @@
  },
  "placement": {
   "state": "ok",
-  "time": "2026-11-13T10:07:14",
+  "time": "2026-11-28T10:13:43",
   "summary": {
    "ok": true,
-   "wirelength": 1338.94,
+   "wirelength": 1342.27,
    "overlap": 1.38,
    "outside": 0.9,
-   "near": 325.79,
-   "total": 1773.8,
+   "near": 378.89,
+   "total": 1830.25,
    "problems": [],
    "locked": [
     "C1",
@@ -284,6 +415,10 @@
     "C28",
     "C29",
     "C3",
+    "C30",
+    "C31",
+    "C32",
+    "C33",
     "C4",
     "C5",
     "C6",
@@ -342,6 +477,8 @@
     "R39",
     "R4",
     "R40",
+    "R41",
+    "R42",
     "R5",
     "R6",
     "R7",
@@ -354,6 +491,10 @@
     "SW5",
     "SW6",
     "SW7",
+    "TP1",
+    "TP2",
+    "TP3",
+    "TP4",
     "U1",
     "U2",
     "U3",
@@ -583,45 +724,54 @@
  },
  "routing": {
   "state": "ok",
-  "time": "2026-11-13T10:06:38",
+  "time": "2026-11-28T10:17:57",
   "summary": {
    "ok": true,
    "failed": [],
-   "wirelength_mm": 1314.0,
-   "seconds": 11.4,
-   "nets_total": 59,
-   "gnd_fanout_vias": 71,
-   "stitch_vias": 142,
+   "wirelength_mm": 1341.9,
+   "seconds": 11.3,
+   "nets_total": 61,
+   "gnd_fanout_vias": 75,
+   "stitch_vias": 133,
    "gnd_unconnected": [],
-   "pass": 5
+   "pass": 6
   }
  },
  "pcb": {
   "state": "ok",
-  "time": "2026-11-13T12:45:04",
+  "time": "2026-11-28T10:18:02",
   "summary": {
    "ok": true,
-   "file": "/Users/steven/Documents/myproject/PCBtest2/projects/outdoor_hmi/outdoor_hmi.kicad_pcb"
+   "file": "/Users/steven/Documents/myproject/PCBtest2/projects/outdoor_hmi/outdoor_hmi.kicad_pcb",
+   "wires": 249
   }
  },
  "drc": {
   "state": "ok",
-  "time": "2026-11-13T12:45:12",
+  "time": "2026-11-28T10:20:41",
   "summary": {
    "ok": true,
    "errors": 0,
    "unconnected": 0,
-   "warnings": 66,
-   "by_type": {
-    "silk_over_copper": 66
-   },
-   "zone_repairs": [],
+   "warnings": 0,
+   "by_type": {},
+   "zone_repairs": [
+    {
+     "x": 130.5,
+     "y": 141.1,
+     "island_layer": "F.Cu",
+     "island_area": 2.46,
+     "component_pads": [
+      "D1.2"
+     ]
+    }
+   ],
    "geom": {
     "nets": [
      {
       "net": "GND",
       "ok": true,
-      "islands": 35,
+      "islands": 37,
       "components": 1,
       "detached": []
      }
@@ -632,12 +782,12 @@
  },
  "checks": {
   "state": "ok",
-  "time": "2026-11-13T12:45:17",
+  "time": "2026-11-28T10:20:46",
   "summary": {
    "ok": true,
    "counts": {
     "error": 0,
-    "warning": 68,
+    "warning": 2,
     "info": 0
    },
    "auto_pass": true,
@@ -649,17 +799,15 @@
    "drc": {
     "ok": true,
     "errors": 0,
-    "warnings": 66,
+    "warnings": 0,
     "unconnected": 0,
-    "by_type": {
-     "silk_over_copper": 66
-    }
+    "by_type": {}
    }
   }
  },
  "previews": {
   "state": "ok",
-  "time": "2026-11-13T12:46:18",
+  "time": "2026-11-28T10:20:53",
   "summary": {
    "ok": true,
    "schematic": "/Users/steven/Documents/myproject/PCBtest2/projects/outdoor_hmi/out/preview/schematic.svg",

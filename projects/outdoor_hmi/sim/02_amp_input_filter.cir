@@ -11,6 +11,7 @@ Differential audio input network into PAM8302A (C25/C26, R35/R36, C23/C24)
 * @expect gain_1k -7 -5
 * @expect f_low 50 120
 * @expect f_high 200e3 500e3
+* @expect att_462m -90 -55
 * @expect att_467m -90 -55
 VIN in 0 DC 0 AC 1
 EP audio_p 0 in 0 0.5
@@ -29,5 +30,6 @@ RIN amp_inn 0 10k
 EVD vd 0 amp_inp amp_inn 1
 .ac dec 40 1 1G
 .meas ac gain_1k FIND vdb(vd) AT=1k
+.meas ac att_462m FIND vdb(vd) AT=462.6e6
 .meas ac att_467m FIND vdb(vd) AT=467e6
 .end
