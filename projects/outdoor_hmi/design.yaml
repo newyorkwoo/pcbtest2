@@ -39,11 +39,10 @@ notes: |
   - ESD: SP0504BAHT 4-ch TVS arrays sit on the raw (switch-side) node of every key/encoder line.
 
   SOS
-  - SW7 to +3V3. SOS_RAW has a 10k pull-down; SOS_PRESS (1k + 10 nF) goes to the AP for instant feedback.
-  - Long-press qualifier: SOS_RAW -> 910k -> SOS_TMR with 4.7 uF X8R -> 74AUP1G17 Schmitt -> SOS_LONG.
-    Trips after ~3 s held (sim 01). On release 1N4148WS dumps SOS_TMR into the 10k pull-down, so short
-    presses never accumulate. SOS_LONG is an independent wake/IRQ for the AP/PMIC; firmware also times
-    SOS_PRESS, so either path alone can raise the alarm.
+  - SW7 to +3V3. SOS_PB has a 10k pull-down; SOS_PRESS (1k + 10 nF) goes to the AP for instant feedback.
+  - Long press: TPS3424 (PH topology) times SOS_PB with LPT cap 6.8 nF || 470 pF (~3.07 s). INT pulses low
+    (open-drain, 10k to +3V3) as SOS_LONG_N, an independent wake/IRQ for the AP/PMIC. Firmware also times
+    SOS_PRESS, so either path alone can raise the alarm. KILL tied high (unused).
   - SOS beacon LED: red 2835 0.5 W, VSYS -> LED -> 2 x 33R (1206, parallel) -> DMG2302U, PWM from AP
     (Morse). ~95 mA at 3.7 V, ~133 mA at 4.35 V; ~150 mA with a min-Vf (1.8 V) part at 4.35 V,
     inside the 200 mA DC rating (sim 03).
@@ -203,8 +202,8 @@ spec:
     sos:
       title: "SOS 鍵與 3 秒長按判定"
       text: >-
-        SW7 按下接 +3V3。SOS_PRESS（1 kΩ + 10 nF）立即通知主機；同時經 910 kΩ 對 4.7 µF 充電，約 3 秒後越過 U5 74AUP1G17 施密特門檻，
-        輸出 SOS_LONG 獨立喚醒主機（模擬 01）。放開時 D5 1N4148 立刻放電，短按不會累積。D3 TVS 防靜電。
+        SW7 按下接 +3V3。SOS_PRESS（1 kΩ + 10 nF）立即通知主機；同時 U5 TPS3424（PH 拓撲，LPT 接 6.8 nF ∥ 470 pF，約 3 秒）
+        在按住 3 秒後由 INT 拉低，輸出 SOS_LONG_N 獨立喚醒主機（SOS_LONG 硬體長按判定）。放開時 TPS3424 自動復位，短按不會累積。D3 TVS 防靜電。 （TPS3424 封裝與訂購代碼待確認）
     led:
       title: "SOS 閃光燈"
       text: "D4 紅色 2835 0.5 W LED，由 Q1 DMG2302U 開關、主機 PWM 控制（摩斯碼）；R37/R38 兩顆 33 Ω 並聯限流，約 95～150 mA（模擬 03）。"
@@ -277,9 +276,39 @@ rules:
   stitch_pitch: 2.5      # denser GND stitching ties the narrow pour fingers between dense signal runs
   route_first: [AUDIO_P, AUDIO_N, AMP_INP_C, AMP_INN_C, AMP_INP, AMP_INN]
 
+custom_symbols:
+  lib: aipcb_custom
+  parts:
+    TPS3424:
+      ref: U
+      footprint: "aipcb_custom:TPS3424_DRL8"
+      description: "TI TPS3424 nano-power push-button controller (DRL SOT-5X3). PB active high via external pull-down; INT open-drain active low = long press; LPT cap sets long press (datasheet Eq.3: C = t/0.422 nF, 3 s -> ~7.1 nF); SPT floating = 50 ms short press; KILL tied high (unused)."
+      pins:
+        - [1, PB, input, left]
+        - [2, GND, power_in, left]
+        - [3, VDD, power_in, left]
+        - [4, SPT, passive, left]
+        - [5, LPT, passive, right]
+        - [6, RESET, output, right]
+        - [7, INT, open_collector, right]
+        - [8, KILL, input, right]
 custom_footprints:
   lib: aipcb_custom
   parts:
+    TPS3424_DRL8:
+      type: pads
+      description: "UNVERIFIED generic 8-pin SOT-5X3 (DRL) land pattern, 0.5 mm pitch, pin 1 top-left, pins 1-4 left, 5-8 right (TI Fig 5-3). Pad sizes/positions must be checked against TI mechanical drawing (orderable addendum)."
+      courtyard: [-1.2, -1.0, 1.2, 1.0]
+      body: [-0.8, -0.6, 0.8, 0.6]
+      pads:
+        - {number: 1, x: -0.8, y: -0.75, size: [0.3, 0.3], smd: true}
+        - {number: 2, x: -0.8, y: -0.25, size: [0.3, 0.3], smd: true}
+        - {number: 3, x: -0.8, y: 0.25, size: [0.3, 0.3], smd: true}
+        - {number: 4, x: -0.8, y: 0.75, size: [0.3, 0.3], smd: true}
+        - {number: 5, x: 0.8, y: 0.75, size: [0.3, 0.3], smd: true}
+        - {number: 6, x: 0.8, y: 0.25, size: [0.3, 0.3], smd: true}
+        - {number: 7, x: 0.8, y: -0.25, size: [0.3, 0.3], smd: true}
+        - {number: 8, x: 0.8, y: -0.75, size: [0.3, 0.3], smd: true}
     Alps_EC12D_Switch_Vertical:
       type: tht
       description: "Alps EC12D (push-on switch, vertical) PC-board holes per Alps catalog p.289 drawing No.5, viewed from mounting side. Origin = shaft centre. A/B 11.1 apart, A-C 8.3, D (5.95, 3.45), E 6.85 above centre, 5x d1.05 holes; lugs 2.05 x 2.15 at 13.3 outer span. Re-verified 2026-11-13 against the Alps EC12E/EC12D catalog sheet (drawing No.5, all hole coordinates match); body 12.5 x 11.7 per the same sheet. Lug holes are drawn rectangular, here oval 2.05 x 2.15: check the lug fit on the 1:1 print."
@@ -307,7 +336,7 @@ parts:
   J1: {symbol: "Connector_Generic_MountingPin:Conn_01x26_MountingPin",
        footprint: "Connector_FFC-FPC:Hirose_FH12-26S-0.5SH_1x26-1MP_P0.50mm_Horizontal",
        value: "FPC 26p 0.5mm", mpn: "FH12-26S-0.5SH(55)", manufacturer: Hirose, block: fpc,
-       description: "1 GND, 2-5 VSYS, 6-7 GND, 8 +3V3, 9 GND, 10 SCL, 11 SDA, 12 KEY_INT_N, 13 ENC_A, 14 ENC_B, 15 ENC_SW_N, 16 SOS_PRESS, 17 SOS_LONG, 18 HAPTIC_TRIG, 19 BOOST_EN, 20 AMP_SD_N, 21 SOS_LED_PWM, 22 GND, 23 AUDIO_P, 24 AUDIO_N, 25-26 GND. -40..+85 C. Not stocked by LCSC (24/28-pin are): source from DigiKey/Mouser or consign",
+       description: "1 GND, 2-5 VSYS, 6-7 GND, 8 +3V3, 9 GND, 10 SCL, 11 SDA, 12 KEY_INT_N, 13 ENC_A, 14 ENC_B, 15 ENC_SW_N, 16 SOS_PRESS, 17 SOS_LONG_N, 18 HAPTIC_TRIG, 19 BOOST_EN, 20 AMP_SD_N, 21 SOS_LED_PWM, 22 GND, 23 AUDIO_P, 24 AUDIO_N, 25-26 GND. -40..+85 C. Not stocked by LCSC (24/28-pin are): source from DigiKey/Mouser or consign",
        place: {edge: left, y: 23.25, rot: 270}}
   C18: {symbol: "Device:C", footprint: "Capacitor_SMD:C_1206_3216Metric", value: "10u X7R 16V", mpn: "CGA5L1X7R1C106K160AC", manufacturer: TDK, block: fpc, description: "VSYS entry bulk", place: {x: 6, y: 11, rot: 0}}
   C29: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0805_2012Metric", value: "1u X8R 25V", mpn: CGA4J1X8R1E105K125AC, manufacturer: TDK, block: fpc, description: "+3V3 entry", place: {x: 10.5, y: 11, rot: 0}}
@@ -401,15 +430,14 @@ parts:
         description: "under flip cover, orange cap", place: {edge: top, x: 11, rot: 0}}
   D3: {lcsc: C10675, symbol: "Power_Protection:SP0504BAHT", footprint: "Package_TO_SOT_SMD:SOT-23-5", value: SP0504BAHT,
        mpn: SP0504BAHTG, manufacturer: Littelfuse, block: sos, description: "TVS: SOS (3 spare channels)", place: {near: SW7.2, near_dist: 4}}
-  R28: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 10k, mpn: "AC0603FR-0710KL", manufacturer: Yageo, block: sos, description: "SOS_RAW pull-down / timer discharge", place: {near: SW7.2, near_dist: 5}}
+  R28: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 10k, mpn: "AC0603FR-0710KL", manufacturer: Yageo, block: sos, description: "SOS_PB pull-down", place: {near: SW7.2, near_dist: 5}}
   R29: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 1k, mpn: "AC0603FR-071KL", manufacturer: Yageo, block: sos, place: {near: SW7.2, near_dist: 5}}
   C16: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0603_1608Metric", value: "10n C0G", mpn: "GCM1885C1H103JA16D", manufacturer: Murata, block: sos, place: {near: R29.2, near_dist: 3}}
-  R30: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 910k, mpn: "AC0603FR-07910KL", manufacturer: Yageo, block: sos, description: "long-press timer R", place: {near: SW7.2, near_dist: 6}}
-  C17: {symbol: "Device:C", footprint: "Capacitor_SMD:C_1206_3216Metric", value: "4.7u X8R 16V", mpn: CGA5L3X8R1C475K160AE, manufacturer: TDK, block: sos, description: "long-press timer C (X8R)", place: {near: U5.2, near_dist: 4}}
-  D5: {lcsc: C60580, symbol: "Diode:1N4148WS", footprint: "Diode_SMD:D_SOD-323", value: 1N4148WS, mpn: "1N4148WS-7-F", manufacturer: Diodes Inc, block: sos, description: "fast timer reset on release", place: {near: SW7.2, near_dist: 6}}
-  U5: {lcsc: C2652099, symbol: "74xGxx:74AUP1G17", footprint: "Package_TO_SOT_SMD:SOT-353_SC-70-5", value: "74AUP1G17",
-       mpn: SN74AUP1G17DCKR, manufacturer: "Texas Instruments", block: sos, description: "Schmitt buffer SC70-5 (pin 1 NC, 2 A, 3 GND, 4 Y, 5 VCC), -40..85 C; Nexperia 74AUP1G17GW is the pin-compatible second source", place: {x: 19, y: 6}}
-  C7: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0603_1608Metric", value: "100n X8R", mpn: CGA3E2X8R1E104K080AA, manufacturer: TDK, block: sos, place: {near: U5.VCC}}
+  U5: {symbol: "aipcb_custom:TPS3424", footprint: "aipcb_custom:TPS3424_DRL8", value: TPS3424, mpn: "TPS3424 (order code TBD)", manufacturer: "Texas Instruments", block: sos, description: "PH push-button topology, INT active low long press, LPT cap ~3 s (6.8n || 470p), SPT floating 50 ms, KILL tied VDD", place: {x: 19, y: 6}}
+  C35: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0603_1608Metric", value: "6.8n C0G", mpn: "GCM1885C1H682JA16D", manufacturer: Murata, block: sos, description: "TPS3424 LPT long-press timing cap (with C36 gives ~7.27 nF, ~3.07 s)", place: {near: U5.LPT, near_dist: 3}}
+  C36: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0603_1608Metric", value: "470p C0G", mpn: "GCM1885C1H471JA16D", manufacturer: Murata, block: sos, description: "TPS3424 LPT timing cap, parallel with C35", place: {near: U5.LPT, near_dist: 3}}
+  R43: {symbol: "Device:R", footprint: "Resistor_SMD:R_0603_1608Metric", value: 10k, mpn: "AC0603FR-0710KL", manufacturer: Yageo, block: sos, description: "INT open-drain pull-up to +3V3", place: {near: U5.INT, near_dist: 3}}
+  C7: {symbol: "Device:C", footprint: "Capacitor_SMD:C_0603_1608Metric", value: "100n X8R", mpn: CGA3E2X8R1E104K080AA, manufacturer: TDK, block: sos, description: "TPS3424 VDD bypass", place: {near: U5.VDD, near_dist: 2}}
 
   # ---------------------------------------------------------------- SOS beacon LED
   D4: {description: "Broadcom 0.5 W 2835 DFN2 red, 200 mA max DC, Vf 1.8/2.1/2.9 V @150 mA, -40..+100 C. Large pad = ANODE (datasheet Fig.12)", manufacturer: Broadcom, symbol: "Device:LED", footprint: "aipcb_custom:LED_Broadcom_2835_DFN2", value: "SOS red 0.5W", mpn: CSMW-LR00-ATV0E, block: led, place: {x: 36, y: 3.5}}
@@ -463,14 +491,14 @@ nets:
         U1.8, C1.2, C2.2, R11.2, U2.8, C3.2, C4.2, C30.2, C31.2,
         SW1.2, SW2.2, SW3.2, SW4.2, SW5.2, C8.2, C9.2, C10.2, C11.2, C12.2, D1.2, D2.2,
         SW6.C, SW6.S2, SW6.MP, C13.2, C14.2, C15.2,
-        D3.2, R28.2, C16.2, C17.2, U5.3, C7.2, Q1.S, R39.2,
+        D3.2, R28.2, C16.2, C7.2, Q1.S, R39.2,
         U6.1, U6.6, C19.2, C20.2, C21.2, R32.2, R33.2,
-        U7.7, C22.2, R34.2, C23.2, C24.2, C27.2, C28.2, C32.2, C33.2, TP4.1]
+        U7.7, C22.2, R34.2, C23.2, C24.2, C27.2, C28.2, C32.2, C33.2, TP4.1, U5.2, C35.2, C36.2]
   VSYS_FPC: [J1.2, J1.3, J1.4, J1.5, R41.1]
   VSYS: [R41.2, TP1.1, C18.1, U1.6, U1.10, C1.1, C30.1, U2.6, U2.10, C3.1, C31.1, D4.A, U6.7, L1.1, C19.1, C32.1]
   "+3V3_FPC": [J1.8, R42.1]
-  "+3V3": [R42.2, TP2.1, C29.1, R1.2, R2.2, U3.VCC, C5.1, R7.2, U4.VDD, U4.A0, C6.1, R8.2, R3.2, R4.2, R5.2, R6.2,
-           R12.2, R13.2, R14.2, R15.2, R16.2, R22.2, R23.2, R24.2, SW7.1, U5.VCC, C7.1]
+  "+3V3": [R42.2, TP2.1, C29.1, R43.2, U5.3, U5.8, R1.2, R2.2, U3.VCC, C5.1, R7.2, U4.VDD, U4.A0, C6.1, R8.2, R3.2, R4.2, R5.2, R6.2,
+           R12.2, R13.2, R14.2, R15.2, R16.2, R22.2, R23.2, R24.2, SW7.1, C7.1]
   I2C_SCL: [J1.10, R1.1, U3.SCL, U4.SCL]
   I2C_SDA: [J1.11, R2.1, U3.SDA, U4.SDA]
   MUX_RST_N: ["U3.~{RESET}", R7.1]
@@ -507,10 +535,10 @@ nets:
   ENC_B: [R26.2, C14.1, J1.14]
   ENC_SW_N: [R27.2, C15.1, J1.15]
   # SOS
-  SOS_RAW: [SW7.2, D3.1, R28.1, R29.1, R30.1, D5.K]
+  SOS_PB: [SW7.2, D3.1, R28.1, R29.1, U5.1]
   SOS_PRESS: [R29.2, C16.1, J1.16]
-  SOS_TMR: [R30.2, C17.1, D5.A, U5.2]
-  SOS_LONG: [U5.4, J1.17]
+  SOS_LPT: [U5.5, C35.1, C36.1]
+  SOS_LONG_N: [U5.7, R43.1, J1.17]
   SOS_LED_PWM: [J1.21, Q1.G, R39.1]
   LED_K: [D4.K, R37.1, R38.1]
   LED_D: [R37.2, R38.2, Q1.D]
@@ -532,4 +560,4 @@ nets:
   SPK_P: [FB1.2, C27.1, J4.1]
   SPK_N: [FB2.2, C28.1, J4.2]
 
-nc: [U3.SD2, U3.SC2, U3.SD3, U3.SC3, D3.3, D3.4, D3.5, U5.1, U7.NC]
+nc: [U3.SD2, U3.SC2, U3.SD3, U3.SC3, D3.3, D3.4, D3.5, U5.4, U5.6, U7.NC]

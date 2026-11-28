@@ -1,0 +1,40 @@
+SOS long-press RC timer as designed (rev A: R30 910k, C17 4.7u, D5 discharge), with condensation leakage
+* @title SOS 3 s timer under condensation leakage: 0 / 1 / 10 uA (rev A RC, design.yaml)
+* @plot v(tmr_0) v(tmr_1) v(tmr_10)
+* Hand calc (press at t=0, Schmitt VT+ assumed 1.65 V = 0.5*3.3 V; confirm with 74AUP1G17 datasheet):
+*   no leakage:  t = tau*ln(3.3/(3.3-1.65)), tau = 910k*4.7u = 4.28 s -> 2.97 s  (spec window 2.7-3.3 s)
+*   leakage I:   V_inf = 3.3 - I*910k ; 1 uA -> 2.39 V ; trip at t = -tau*ln(1-1.65/2.39) = 5.0 s  (FAIL)
+*                10 uA -> V_inf < 0 V, node never reaches 1.65 V -> no trip (FAIL)
+*   Spec ENV-04 / SIM-08 requires 10 uA leakage with no false/no-trip; rev A RC cannot meet it (motivates rev B TPS3421).
+* @expect t_trip_0 2.7 3.3
+* @expect t_trip_1 2.7 3.3
+* @expect t_trip_10 2.7 3.3
+VDD 3v3 0 3.3
+VCTL ctl 0 DC 1
+.model SWM SW(Ron=0.1 Roff=1e9 Vt=0.5 Vh=0.1)
+.model DSW D(Is=2.5n N=1.8)
+* circuit 0: no leakage
+S0 3v3 raw_0 ctl 0 SWM
+R28_0 raw_0 0 10k
+R30_0 raw_0 tmr_0 910k
+C17_0 tmr_0 0 4.7u IC=0
+D5_0 tmr_0 raw_0 DSW
+* circuit 1: 1 uA leakage sink
+S1 3v3 raw_1 ctl 0 SWM
+R28_1 raw_1 0 10k
+R30_1 raw_1 tmr_1 910k
+C17_1 tmr_1 0 4.7u IC=0
+D5_1 tmr_1 raw_1 DSW
+I1 tmr_1 0 DC 1u
+* circuit 10: 10 uA leakage sink
+S10 3v3 raw_10 ctl 0 SWM
+R28_10 raw_10 0 10k
+R30_10 raw_10 tmr_10 910k
+C17_10 tmr_10 0 4.7u IC=0
+D5_10 tmr_10 raw_10 DSW
+I10 tmr_10 0 DC 10u
+.tran 5m 8 0 1u uic
+.meas tran t_trip_0 WHEN v(tmr_0)=1.65 RISE=1
+.meas tran t_trip_1 WHEN v(tmr_1)=1.65 RISE=1
+.meas tran t_trip_10 WHEN v(tmr_10)=1.65 RISE=1
+.end

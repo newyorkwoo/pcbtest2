@@ -1,13 +1,13 @@
 {
  "validate": {
   "state": "ok",
-  "time": "2026-11-28T10:13:29",
+  "time": "2026-11-28T11:27:08",
   "summary": {
    "project": "outdoor_hmi",
    "parts": 110,
    "nets": 61,
-   "pins_connected": 296,
-   "nc_pins": 9,
+   "pins_connected": 298,
+   "nc_pins": 10,
    "errors": [],
    "warnings": [],
    "ok": true
@@ -15,7 +15,7 @@
  },
  "simulation": {
   "state": "ok",
-  "time": "2026-11-28T10:20:42",
+  "time": "2026-11-28T11:35:05",
   "summary": {
    "ok": true,
    "count": 7,
@@ -353,10 +353,12 @@
  },
  "library": {
   "state": "ok",
-  "time": "2026-11-28T10:13:25",
+  "time": "2026-11-28T11:27:04",
   "summary": {
    "ok": true,
    "generated": [
+    "symbol aipcb_custom:TPS3424",
+    "footprint aipcb_custom:TPS3424_DRL8",
     "footprint aipcb_custom:Alps_EC12D_Switch_Vertical",
     "footprint aipcb_custom:LED_Broadcom_2835_DFN2"
    ]
@@ -364,7 +366,7 @@
  },
  "schematic": {
   "state": "ok",
-  "time": "2026-11-28T10:13:34",
+  "time": "2026-11-28T11:27:12",
   "summary": {
    "ok": true,
    "file": "/Users/steven/Documents/myproject/PCBtest2/projects/outdoor_hmi/outdoor_hmi.kicad_sch",
@@ -373,7 +375,7 @@
  },
  "erc": {
   "state": "ok",
-  "time": "2026-11-28T10:13:39",
+  "time": "2026-11-28T11:27:17",
   "summary": {
    "ok": true,
    "errors": 0,
@@ -382,14 +384,14 @@
  },
  "placement": {
   "state": "ok",
-  "time": "2026-11-28T10:13:43",
+  "time": "2026-11-28T11:27:21",
   "summary": {
    "ok": true,
-   "wirelength": 1342.27,
+   "wirelength": 1339.13,
    "overlap": 1.38,
    "outside": 0.9,
-   "near": 378.89,
-   "total": 1830.25,
+   "near": 375.28,
+   "total": 1823.49,
    "problems": [],
    "locked": [
     "C1",
@@ -400,7 +402,6 @@
     "C14",
     "C15",
     "C16",
-    "C17",
     "C18",
     "C19",
     "C2",
@@ -419,6 +420,8 @@
     "C31",
     "C32",
     "C33",
+    "C35",
+    "C36",
     "C4",
     "C5",
     "C6",
@@ -429,7 +432,6 @@
     "D2",
     "D3",
     "D4",
-    "D5",
     "FB1",
     "FB2",
     "H1",
@@ -465,7 +467,6 @@
     "R28",
     "R29",
     "R3",
-    "R30",
     "R31",
     "R32",
     "R33",
@@ -479,6 +480,7 @@
     "R40",
     "R41",
     "R42",
+    "R43",
     "R5",
     "R6",
     "R7",
@@ -724,31 +726,31 @@
  },
  "routing": {
   "state": "ok",
-  "time": "2026-11-28T10:17:57",
+  "time": "2026-11-28T11:32:20",
   "summary": {
    "ok": true,
    "failed": [],
-   "wirelength_mm": 1341.9,
-   "seconds": 11.3,
+   "wirelength_mm": 1326.8,
+   "seconds": 14.9,
    "nets_total": 61,
-   "gnd_fanout_vias": 75,
-   "stitch_vias": 133,
+   "gnd_fanout_vias": 76,
+   "stitch_vias": 134,
    "gnd_unconnected": [],
-   "pass": 6
+   "pass": 7
   }
  },
  "pcb": {
   "state": "ok",
-  "time": "2026-11-28T10:18:02",
+  "time": "2026-11-28T11:32:25",
   "summary": {
    "ok": true,
    "file": "/Users/steven/Documents/myproject/PCBtest2/projects/outdoor_hmi/outdoor_hmi.kicad_pcb",
-   "wires": 249
+   "wires": 251
   }
  },
  "drc": {
   "state": "ok",
-  "time": "2026-11-28T10:20:41",
+  "time": "2026-11-28T11:35:04",
   "summary": {
    "ok": true,
    "errors": 0,
@@ -771,7 +773,7 @@
      {
       "net": "GND",
       "ok": true,
-      "islands": 37,
+      "islands": 39,
       "components": 1,
       "detached": []
      }
@@ -782,12 +784,12 @@
  },
  "checks": {
   "state": "ok",
-  "time": "2026-11-28T10:20:46",
+  "time": "2026-11-28T11:35:09",
   "summary": {
    "ok": true,
    "counts": {
     "error": 0,
-    "warning": 2,
+    "warning": 4,
     "info": 0
    },
    "auto_pass": true,
@@ -807,7 +809,7 @@
  },
  "previews": {
   "state": "ok",
-  "time": "2026-11-28T10:20:53",
+  "time": "2026-11-28T11:35:16",
   "summary": {
    "ok": true,
    "schematic": "/Users/steven/Documents/myproject/PCBtest2/projects/outdoor_hmi/out/preview/schematic.svg",
